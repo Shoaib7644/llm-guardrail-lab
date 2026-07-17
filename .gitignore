@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Promptfoo & test output logs/cache
+.promptfoo/
+promptfoo-results.json
+
+# Environment variables / API Keys
+.env
+*.env
+
+# OS generated files
+.DS_Store
