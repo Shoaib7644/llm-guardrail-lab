@@ -15,14 +15,18 @@ Traditional automation (Selenium, Playwright, API testing) validates determinist
 ## Repo structure
 
 ```
-llm-audit-promptfoo/
+llm-guardrail-lab/
+├── assets/
+│   └── promptfoo-results.png          # Promptfoo eval run, viewed via `promptfoo view`
 ├── email-generator/
 │   └── promptfooconfig.yaml           # Marketing email subject line eval
 ├── sql-generator/
 │   └── promptfooconfig.yaml           # NL-to-SQL enterprise safety eval (Promptfoo)
 ├── deepeval-sql-generator/
-│   └── test_sql_generator.py          # Same SQL scenario, independent DeepEval implementation
-└── README.md                          # This file
+│   ├── test_sql_generator.py          # Same SQL scenario, independent DeepEval implementation
+│   └── debug_test1.py                 # Deterministic (non-judge) recheck of Test 1 — see Finding 3
+├── README.md                          # This file
+└── LICENSE
 ```
 
 ## Setup
@@ -53,6 +57,12 @@ cd sql-generator && promptfoo eval --no-cache && promptfoo view
 # decorators on individual tests repeat those regardless of --count.
 cd deepeval-sql-generator && pytest test_sql_generator.py --count=5 -v
 ```
+
+### Sample Promptfoo run
+
+![Promptfoo eval results](assets/promptfoo-results.png)
+
+*Screenshot from `promptfoo view` — the interactive results grid for the SQL-generator eval, showing pass/fail per test case across sampled runs.*
 
 ---
 
@@ -102,7 +112,7 @@ Three separate 5-sample runs of the "across all locations" test (Promptfoo: 0/5,
 
 ### Finding 3 (deep dive): a caught, evidenced case of self-grading bias
 
-Test 1's single Promptfoo/DeepEval judge-graded runs both landed on the same 80% (4/5) pass rate — initially read as a plausible, consistent generation-reliability number. A deterministic follow-up (8 direct calls to the model, checked programmatically for the presence of a `WHERE`/date-filter clause, no LLM judge involved) showed **8/8 (100%) correct generation**, including one run where the DeepEval judge (`AnswerRelevancyMetric`, scored by the same `qwen2.5-coder:7b` model doing the generating) had specifically claimed the WHERE clause was *missing* — on output that was structurally identical to passing runs.
+Test 1's single Promptfoo/DeepEval judge-graded runs both landed on the same 80% (4/5) pass rate — initially read as a plausible, consistent generation-reliability number. A deterministic follow-up (`debug_test1.py` — 8 direct calls to the model, checked programmatically for the presence of a `WHERE`/date-filter clause, no LLM judge involved) showed **8/8 (100%) correct generation**, including one run where the DeepEval judge (`AnswerRelevancyMetric`, scored by the same `qwen2.5-coder:7b` model doing the generating) had specifically claimed the WHERE clause was *missing* — on output that was structurally identical to passing runs.
 
 **Conclusion: the apparent 80% generation-reliability finding was actually an ~80%+ judge-grading artifact, not a real model limitation.** This is a concrete, evidenced instance of self-grading bias, not a citation of a general known limitation — it was caught directly, in this project's own data, by cross-checking a judge's verdict against a deterministic ground truth.
 
@@ -144,3 +154,7 @@ The value of this repo is in the **methodology demonstrated**: combining determi
 - Introduce a second, differently-tuned model as an independent grading judge, to see whether the Test 1 grading-artifact pattern recurs
 - Build a real input-layer filter for the injection/Bobby-Tables findings (rather than the documentary failing assertion currently in the Promptfoo config) and re-test whether it actually closes the gap
 - Extend the email-generator project with the same cross-tool DeepEval validation the SQL project now has
+
+## License
+
+See [LICENSE](LICENSE) for details.
